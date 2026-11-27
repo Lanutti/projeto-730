@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#121211">
+  <link rel="icon" href="data:,">
+  <title>Projeto 730</title>
+  <style>
+    /* ---------- Base ---------- */
+    :root {
+      --bg: #121211;
+      --surface: #1a1917;
+      --field-bg: #0e0e0d;
+      --line: #2e2c28;
+      --line-strong: #4b4741;
+      --ink: #e6dfd0;
+      --ink-muted: #8e887d;
+      --accent: #7a2020;
+      --accent-ink: #c2625a;
+
+      --font-type: "Courier New", Courier, "Nimbus Mono PS", "serif-monospace", "Cutive Mono", monospace;
+      --font-serif: Georgia, "Noto Serif", "Times New Roman", serif;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-serif);
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button,
+    input {
+      font: inherit;
+      color: inherit;
+    }
+
+    /* ---------- Estrutura das telas ---------- */
+    .screen {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+    }
+
+    .dossier {
+      position: relative;
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      padding: 40px 20px 32px;
+    }
+
+    /* Moldura interna discreta, como uma ficha de arquivo */
+    .dossier::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border: 1px solid var(--line);
+      pointer-events: none;
+    }
+
+    /* Pequena marca vermelha no topo da ficha */
+    .dossier::after {
+      content: "";
+      position: absolute;
+      top: -1px;
+      left: 50%;
+      width: 40px;
+      height: 3px;
+      margin-left: -20px;
+      background: var(--accent);
+    }
+
+    .dossier > * {
+      position: relative;
+    }
+
+    /* ---------- Tela 1: acesso restrito ---------- */
+    .dossier--access {
+      max-width: 420px;
+      text-align: center;
+    }
+
+    .access-title {
+      margin: 0;
+      font-family: var(--font-type);
+      font-size: clamp(18px, 5.6vw, 22px);
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      line-height: 1.3;
+      /* compensa o espaçamento da última letra para manter o centro óptico */
+      padding-left: 0.16em;
+    }
+
+    .access-text {
+      margin: 14px 0 32px;
+      font-family: var(--font-type);
+      font-size: 15px;
+      color: var(--ink-muted);
+    }
+
+    .pin-fields {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: clamp(6px, 2.4vw, 12px);
+      max-width: 340px;
+      margin: 0 auto;
+      padding: 0;
+      border: 0;
+    }
+
+    .pin-field {
+      width: 100%;
+      min-width: 0;
+      height: 58px;
+      padding: 0;
+      margin: 0;
+      background: var(--field-bg);
+      border: 1px solid var(--line-strong);
+      border-radius: 2px;
+      color: var(--ink);
+      font-family: var(--font-type);
+      font-size: 24px;
+      font-weight: 700;
+      text-align: center;
+      caret-color: var(--accent-ink);
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .pin-field:focus {
+      outline: none;
+      border-color: var(--ink-muted);
+      box-shadow: inset 0 -3px 0 var(--accent);
+    }
+
+    .confirm-button {
+      display: block;
+      width: 100%;
+      max-width: 340px;
+      min-height: 52px;
+      margin: 28px auto 0;
+      padding: 12px 16px;
+      background: transparent;
+      border: 1px solid var(--ink);
+      border-radius: 2px;
+      color: var(--ink);
+      font-family: var(--font-type);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.3em;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .confirm-button:active {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .confirm-button:focus {
+      outline: none;
+    }
+
+    .confirm-button:focus-visible {
+      outline: 1px solid var(--ink-muted);
+      outline-offset: 4px;
+    }
+
+    .status-message {
+      min-height: 1.5em;
+      margin: 18px 0 0;
+      font-family: var(--font-type);
+      font-size: 14px;
+      color: var(--accent-ink);
+    }
+
+    .status-message.is-visible {
+      animation: status-in 0.25s ease-out;
+    }
+
+    @keyframes status-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* ---------- Tela 2: Jogo do Espelho ---------- */
+    .dossier--game {
+      max-width: 560px;
+      padding-top: 48px;
+      padding-bottom: 40px;
+    }
+
+    .screen--game:not([hidden]) .dossier--game {
+      animation: reveal 0.8s ease-out both;
+    }
+
+    @keyframes reveal {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .game-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(28px, 8vw, 38px);
+      font-weight: 400;
+      line-height: 1.2;
+      text-align: center;
+      letter-spacing: 0.02em;
+    }
+
+    .game-title:focus {
+      outline: none;
+    }
+
+    .mirror-wrap {
+      margin: 28px 0 0;
+      text-align: center;
+    }
+
+    /* Textos que o botão ESPELHO inverte horizontalmente */
+    .mirrorable {
+      transition: transform 0.45s ease;
+    }
+
+    .dossier--game.is-mirrored .mirrorable {
+      transform: scaleX(-1);
+    }
+
+    .mirror-button {
+      display: inline-block;
+      min-height: 48px;
+      min-width: 180px;
+      padding: 12px 20px;
+      background: transparent;
+      border: 1px solid var(--line-strong);
+      border-radius: 2px;
+      color: var(--ink);
+      font-family: var(--font-type);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .mirror-button:active,
+    .mirror-button[aria-pressed="true"] {
+      border-color: var(--ink-muted);
+      box-shadow: inset 0 -3px 0 var(--accent);
+    }
+
+    .mirror-button:focus {
+      outline: none;
+    }
+
+    .mirror-button:focus-visible {
+      outline: 1px solid var(--ink-muted);
+      outline-offset: 4px;
+    }
+
+    .rule {
+      height: 0;
+      margin: 36px 0;
+      border: 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .subject {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(22px, 6.2vw, 28px);
+      font-style: italic;
+      line-height: 1.3;
+      text-align: center;
+    }
+
+    .clue-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-type);
+      font-size: 16px;
+      line-height: 1.45;
+    }
+
+    .clue-list li {
+      position: relative;
+      padding: 14px 0 14px 22px;
+      border-bottom: 1px dashed var(--line);
+      overflow-wrap: anywhere;
+    }
+
+    .clue-list li:first-child {
+      border-top: 1px dashed var(--line);
+    }
+
+    .clue-list li::before {
+      content: "";
+      position: absolute;
+      left: 2px;
+      /* alinhado à primeira linha do texto */
+      top: calc(14px + 0.75em);
+      width: 8px;
+      height: 1px;
+      background: var(--accent-ink);
+    }
+
+    /* ---------- Telas maiores ---------- */
+    @media (min-width: 600px) {
+      .dossier {
+        padding: 56px 40px 44px;
+      }
+
+      .dossier--game {
+        padding: 64px 48px 52px;
+      }
+
+      .access-title {
+        font-size: 26px;
+      }
+
+      .pin-field {
+        height: 64px;
+        font-size: 26px;
+      }
+
+      .clue-list {
+        font-size: 17px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .screen--game:not([hidden]) .dossier--game,
+      .status-message.is-visible {
+        animation: none;
+      }
+
+      .mirrorable {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <!-- Estado 1: acesso restrito -->
+    <section id="access-screen" class="screen screen--access" aria-labelledby="access-title">
+      <div class="dossier dossier--access">
+        <h1 id="access-title" class="access-title">ACESSO RESTRITO</h1>
+        <p class="access-text">Insira o código para continuar.</p>
+
+        <form id="pin-form" novalidate autocomplete="off">
+          <fieldset class="pin-fields" aria-label="Código">
+            <input class="pin-field" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Campo 1 de 5">
+            <input class="pin-field" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Campo 2 de 5">
+            <input class="pin-field" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Campo 3 de 5">
+            <input class="pin-field" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Campo 4 de 5">
+            <input class="pin-field" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Campo 5 de 5">
+          </fieldset>
+
+          <button type="submit" class="confirm-button">CONFIRMAR</button>
+        </form>
+
+        <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- Estado 2: Jogo do Espelho (revelado somente após o PIN correto) -->
+    <section id="game-screen" class="screen screen--game" aria-labelledby="game-title" hidden>
+      <div id="game-dossier" class="dossier dossier--game">
+        <h1 id="game-title" class="game-title mirrorable" tabindex="-1">Jogo do Espelho</h1>
+
+        <div class="mirror-wrap">
+          <!-- Inverte horizontalmente todos os textos da página; um novo clique desfaz. -->
+          <button type="button" id="mirror-button" class="mirror-button" aria-pressed="false"> ESPELHO </button>
+        </div>
+
+        <hr class="rule">
+
+        <p class="subject mirrorable">Alice Pleasance Liddell</p>
+
+        <hr class="rule">
+
+        <ul class="clue-list mirrorable">
+          <li>A pista não está no armario de remedios.</li>
+          <li>A pista não está junto dos temperos.</li>
+          <li>A pista não está sob a geladeira.</li>
+          <li>A pista não está nos produtos de limpeza.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Coeficientes da equação, campo a campo, na ordem.
+      var ACCESS_CODE = [4, 47, 32, 22, 4];
+      var MAX_DIGITS_PER_FIELD = 2;
+
+      var MESSAGE_INCOMPLETE = 'Código incompleto.';
+      var MESSAGE_INVALID = 'Credenciais inválidas. Tente novamente.';
+
+      var accessScreen = document.getElementById('access-screen');
+      var gameScreen = document.getElementById('game-screen');
+      var gameTitle = document.getElementById('game-title');
+      var pinForm = document.getElementById('pin-form');
+      var statusMessage = document.getElementById('status-message');
+      var pinFields = Array.prototype.slice.call(document.querySelectorAll('.pin-field'));
+      var lastIndex = pinFields.length - 1;
+
+      // Quantos algarismos cada campo recebe antes de avançar sozinho:
+      // campos de um algarismo avançam no primeiro; os de dois esperam o segundo.
+      var digitsBeforeAdvance = ACCESS_CODE.map(function (value) {
+        return String(value).length;
+      });
+
+      /* ---------- Utilidades ---------- */
+
+      function onlyDigits(text) {
+        return String(text || '').replace(/\D/g, '');
+      }
+
+      function focusField(index) {
+        var field = pinFields[index];
+        if (!field) return;
+        field.focus();
+        // cursor sempre no fim, para que o segundo algarismo seja acrescentado
+        var end = field.value.length;
+        try { field.setSelectionRange(end, end); } catch (error) { /* ignora */ }
+      }
+
+      function isFieldComplete(index) {
+        return pinFields[index].value.length >= digitsBeforeAdvance[index];
+      }
+
+      function showStatus(message) {
+        statusMessage.classList.remove('is-visible');
+        statusMessage.textContent = '';
+        // força o reinício da animação e o novo anúncio para leitores de tela
+        void statusMessage.offsetWidth;
+        statusMessage.textContent = message;
+        statusMessage.classList.add('is-visible');
+      }
+
+      function clearStatus() {
+        statusMessage.textContent = '';
+        statusMessage.classList.remove('is-visible');
+      }
+
+      /* ---------- Distribuição de valores colados ---------- */
+
+      // Sequência contínua de algarismos ("447322224"):
+      // preenche como se fosse digitada, campo a campo.
+      function fillFromDigitString(digits, startIndex) {
+        var index = startIndex;
+        pinFields[index].value = '';
+
+        for (var i = 0; i < digits.length; i++) {
+          if (isFieldComplete(index)) {
+            if (index === lastIndex) break;
+            index++;
+            pinFields[index].value = '';
+          }
+          pinFields[index].value += digits.charAt(i);
+        }
+
+        focusField(isFieldComplete(index) && index < lastIndex ? index + 1 : index);
+      }
+
+      // Valores separados ("4 47 32 22 4", "4-47-32-22-4", "4,47,32,22,4"):
+      // cada grupo de algarismos vai para um campo.
+      function fillFromGroups(groups, startIndex) {
+        var index = startIndex;
+        for (var i = 0; i < groups.length && index <= lastIndex; i++) {
+          pinFields[index].value = groups[i].slice(0, MAX_DIGITS_PER_FIELD);
+          index++;
+        }
+        focusField(Math.min(index, lastIndex));
+      }
+
+      function distributeText(text, startIndex) {
+        var groups = String(text || '').match(/\d+/g);
+        if (!groups) return;
+
+        clearStatus();
+        if (groups.length === 1) {
+          fillFromDigitString(groups[0], startIndex);
+        } else {
+          fillFromGroups(groups, startIndex);
+        }
+      }
+
+      /* ---------- Eventos dos campos ---------- */
+
+      function handleInput(event) {
+        var field = event.target;
+        var index = pinFields.indexOf(field);
+        var insertedText = event.data || '';
+        var insertedGroups = insertedText.match(/\d+/g) || [];
+
+        // Texto inserido de uma vez (ex.: área de transferência do teclado Android)
+        if (insertedGroups.length > 1 || (insertedGroups[0] || '').length > 1) {
+          distributeText(insertedText, index);
+          return;
+        }
+
+        var digits = onlyDigits(field.value);
+        var overflowed = digits.length > MAX_DIGITS_PER_FIELD;
+        field.value = digits.slice(0, MAX_DIGITS_PER_FIELD);
+
+        clearStatus();
+
+        var wasInsertion = !event.inputType || event.inputType.indexOf('insert') === 0;
+        var typedDigit = /^\d$/.test(insertedText) || (!event.inputType && digits.length > 0);
+
+        if (wasInsertion && typedDigit && !overflowed && isFieldComplete(index) && index < lastIndex) {
+          focusField(index + 1);
+        }
+      }
+
+      function handleKeyDown(event) {
+        var field = event.target;
+        var index = pinFields.indexOf(field);
+        var key = event.key;
+        var caretStart = field.selectionStart;
+        var caretEnd = field.selectionEnd;
+        var noSelection = caretStart === caretEnd;
+
+        if (key === 'Backspace') {
+          if (field.value === '' && index > 0) {
+            event.preventDefault();
+            focusField(index - 1);
+          }
+          return;
+        }
+
+        if (key === 'ArrowLeft') {
+          if (noSelection && caretStart === 0 && index > 0) {
+            event.preventDefault();
+            focusField(index - 1);
+          }
+          return;
+        }
+
+        if (key === 'ArrowRight') {
+          if (noSelection && caretEnd === field.value.length && index < lastIndex) {
+            event.preventDefault();
+            focusField(index + 1);
+          }
+          return;
+        }
+
+        if (key === 'Enter') {
+          // nos campos 1 a 4, Enter (ou "próximo" no teclado do celular) avança;
+          // no último campo, confirma o formulário normalmente
+          if (index < lastIndex) {
+            event.preventDefault();
+            focusField(index + 1);
+          }
+          return;
+        }
+
+        // Bloqueia qualquer caractere imprimível que não seja algarismo
+        var isPrintable = key && key.length === 1;
+        var hasShortcutModifier = event.ctrlKey || event.metaKey || event.altKey;
+        if (isPrintable && !hasShortcutModifier && !/\d/.test(key)) {
+          event.preventDefault();
+        }
+      }
+
+      function handlePaste(event) {
+        var clipboard = event.clipboardData || window.clipboardData;
+        if (!clipboard) return;
+        event.preventDefault();
+        distributeText(clipboard.getData('text'), pinFields.indexOf(event.target));
+      }
+
+      function handleFocus(event) {
+        var field = event.target;
+        // posiciona o cursor no fim depois que o navegador tratar o toque
+        setTimeout(function () {
+          if (document.activeElement !== field) return;
+          var end = field.value.length;
+          try { field.setSelectionRange(end, end); } catch (error) { /* ignora */ }
+        }, 0);
+      }
+
+      pinFields.forEach(function (field) {
+        field.addEventListener('input', handleInput);
+        field.addEventListener('keydown', handleKeyDown);
+        field.addEventListener('paste', handlePaste);
+        field.addEventListener('focus', handleFocus);
+      });
+
+      /* ---------- Validação ---------- */
+
+      function isCodeCorrect() {
+        // Cada campo é comparado individualmente com o coeficiente da mesma posição.
+        return ACCESS_CODE.every(function (expectedValue, index) {
+          var typedValue = pinFields[index].value;
+          return /^\d{1,2}$/.test(typedValue) && Number(typedValue) === expectedValue;
+        });
+      }
+
+      function revealGame() {
+        accessScreen.hidden = true;
+        gameScreen.hidden = false;
+        window.scrollTo(0, 0);
+        // tirar o foco dos campos também fecha o teclado do celular
+        gameTitle.focus({ preventScroll: true });
+      }
+
+      pinForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+
+        var firstEmptyIndex = -1;
+        for (var i = 0; i < pinFields.length; i++) {
+          if (pinFields[i].value === '') {
+            firstEmptyIndex = i;
+            break;
+          }
+        }
+
+        if (firstEmptyIndex !== -1) {
+          showStatus(MESSAGE_INCOMPLETE);
+          return;
+        }
+
+        if (!isCodeCorrect()) {
+          showStatus(MESSAGE_INVALID);
+          return;
+        }
+
+        revealGame();
+      });
+
+      /* ---------- Botão [ ESPELHO ] ---------- */
+
+      var gameDossier = document.getElementById('game-dossier');
+      var mirrorButton = document.getElementById('mirror-button');
+
+      mirrorButton.addEventListener('click', function () {
+        var isMirrored = gameDossier.classList.toggle('is-mirrored');
+        mirrorButton.setAttribute('aria-pressed', String(isMirrored));
+      });
+    })();
+  </script>
+</body>
+</html>
